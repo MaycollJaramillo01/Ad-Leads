@@ -13,7 +13,7 @@ export interface Run {
 }
 
 function token(): string {
-  const t = process.env.APIFY_TOKEN;
+  const t = process.env.APIFY_TOKEN?.trim().replace(/^(["'])(.*)\1$/, '$2').trim(); // forgive quotes or spaces pasted along with it
   if (!t) throw new Error('Falta APIFY_TOKEN en las variables de entorno');
   return t;
 }
@@ -23,6 +23,10 @@ export const webhookKey = () => createHash('sha256').update(`adleads-webhook:${t
 
 /** Network hiccups and Apify 5xx/429: worth retrying on the next tick, not failing a paid search. */
 export class TransientError extends Error {}
+
+/** Apify's own text ("User was not found or authentication token is not valid") doesn't say what to do about it. */
+const BAD_TOKEN =
+  'Apify rechazó el token: no es válido, venció o fue revocado. Copia uno vigente en Apify (Settings → API & Integrations), ponlo en la variable APIFY_TOKEN y vuelve a publicar la app (en local, reiníciala).';
 
 async function call(path: string, init?: RequestInit) {
   let res: Response;
@@ -35,6 +39,7 @@ async function call(path: string, init?: RequestInit) {
     throw new TransientError(`No se pudo contactar con Apify: ${(e as Error).message}`);
   }
   const body = await res.json().catch(() => null);
+  if (res.status === 401) throw new Error(BAD_TOKEN);
   if (!res.ok) {
     const message = body?.error?.message ?? `Apify respondió ${res.status}`;
     throw res.status === 429 || res.status >= 500 ? new TransientError(message) : new Error(message);

@@ -50,6 +50,10 @@ El repositorio está conectado al proyecto de Vercel: cada push a `main` se publ
 | `APP_PASSWORD` | Contraseña para entrar. Obligatoria en internet. |
 | `APP_URL` | Opcional. La URL pública si usas un dominio propio; por defecto se usa la de producción de Vercel. |
 
+Vercel aplica los cambios de variables solo a los despliegues nuevos: después de cambiar una, ve a Deployments → Redeploy.
+
+Si una búsqueda termina con "Apify rechazó el token", el `APIFY_TOKEN` ya no es válido. Copia uno vigente en Apify (Settings → API & Integrations), actualízalo en Vercel y vuelve a desplegar.
+
 ## Cómo funciona
 
 1. Cada búsqueda se guarda en la base (SQLite en local, Turso en Vercel) y avanza en pasos cortos que retoman donde se quedaron. Las búsquedas se procesan de una en una, por orden de llegada.

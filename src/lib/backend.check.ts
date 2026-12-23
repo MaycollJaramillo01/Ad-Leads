@@ -163,4 +163,24 @@ assert.equal((await db.listAdvertisers({})).total, n);
 assert.equal((await db.listAdvertisers({searchId: s.id})).total, 0);
 assert.equal((await db.stats()).searches, 0);
 
+// --- Rejected Apify token: the search ends with instructions, not Apify's raw text
+const realFetch = globalThis.fetch;
+let sentAuth: string | null = null;
+globalThis.fetch = async (_url, init) => {
+  sentAuth = new Headers(init?.headers).get('authorization');
+  return Response.json({error: {type: 'user-or-token-not-found', message: 'User was not found or authentication token is not valid'}}, {status: 401});
+};
+process.env.APIFY_TOKEN = ' "apify_api_test" ';
+const {tick} = await import('./jobs.ts');
+const rejected = await db.createSearch({
+  query: 'odontologo', countries: ['HN'], active_status: 'active', media_type: 'all', newer_than: null, results_limit: 100, enrich: true, exact: false,
+  languages: ['es'], page_dates: false,
+});
+await tick();
+const after = (await db.getSearch(rejected.id))!;
+assert.equal(after.status, 'error');
+assert.match(after.error!, /APIFY_TOKEN/);
+assert.equal(sentAuth, 'Bearer apify_api_test', 'quotes and spaces pasted around the token are ignored');
+globalThis.fetch = realFetch;
+
 console.log('backend ok');
